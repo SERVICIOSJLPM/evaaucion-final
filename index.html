@@ -1,0 +1,502 @@
+<!DOCTYPE html><html lang="es"><head><meta name="x-poe-datastore-behavior" content="local_only"><meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://unpkg.com https://d3js.org https://threejs.org https://cdn.plot.ly https://stackpath.bootstrapcdn.com https://maps.googleapis.com https://cdn.tailwindcss.com https://ajax.googleapis.com https://kit.fontawesome.com https://cdn.datatables.net https://maxcdn.bootstrapcdn.com https://code.highcharts.com https://tako-static-assets-production.s3.amazonaws.com https://www.youtube.com https://fonts.googleapis.com https://fonts.gstatic.com https://pfst.cf2.poecdn.net https://puc.poecdn.net https://i.imgur.com https://wikimedia.org https://*.icons8.com https://*.giphy.com https://picsum.photos https://images.unsplash.com; frame-src 'self' https://www.youtube.com https://trytako.com; child-src 'self'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests; block-all-mixed-content;">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evaluación Excel Básico</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#5D5CDE'
+                    }
+                }
+            },
+            darkMode: 'class'
+        }
+    </script>
+    <style>
+        .question-transition {
+            transition: all 0.3s ease-in-out;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .excel-icon {
+            background: linear-gradient(45deg, #217346, #2e8b57);
+            border-radius: 8px;
+        }
+    </style>
+<script src="https://puc.poecdn.net/authenticated_preview_page/syncedState.bd4eeeb8e8e02052ee92.js"></script></head>
+<body class="bg-white dark:bg-gray-900 text-gray-900 dark:text-white min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <div class="excel-icon w-16 h-16 mx-auto mb-4 flex items-center justify-center">
+                <span class="text-white text-2xl font-bold">XL</span>
+            </div>
+            <h1 class="text-3xl font-bold text-gray-800 dark:text-white mb-2">Evaluación Excel Básico</h1>
+            <p class="text-gray-600 dark:text-gray-300">30 preguntas de selección múltiple • Escala 1-7</p>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="mb-8">
+            <div class="flex justify-between text-sm text-gray-600 dark:text-gray-400 mb-2">
+                <span>Progreso</span>
+                <span id="progress-text">0/30</span>
+            </div>
+            <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3">
+                <div id="progress-bar" class="bg-primary h-3 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Quiz Container -->
+        <div id="quiz-container" class="bg-gray-50 dark:bg-gray-800 rounded-lg p-6 shadow-lg">
+            <!-- Start Screen -->
+            <div id="start-screen" class="text-center">
+                <h2 class="text-2xl font-semibold mb-4">¡Bienvenido a la Evaluación de Excel Básico!</h2>
+                <p class="text-gray-600 dark:text-gray-300 mb-6">
+                    Esta evaluación consta de 30 preguntas sobre conceptos básicos de Microsoft Excel.<br>
+                    Cada pregunta tiene 4 opciones y solo una es correcta.<br>
+                    Tu calificación será del 1 al 7 según tus respuestas correctas.
+                </p>
+                <button id="start-btn" class="bg-primary text-white px-8 py-3 rounded-lg hover:bg-opacity-90 transition-colors font-semibold">
+                    Comenzar Evaluación
+                </button>
+            </div>
+
+            <!-- Question Screen -->
+            <div id="question-screen" class="hidden">
+                <div class="mb-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <span id="question-number" class="text-primary font-semibold">Pregunta 1 de 30</span>
+                        <span id="timer" class="text-gray-500 dark:text-gray-400">⏱️ Sin límite</span>
+                    </div>
+                    <h3 id="question-text" class="text-xl font-medium mb-6"></h3>
+                </div>
+
+                <div id="options-container" class="space-y-3 mb-6"></div>
+
+                <div id="feedback" class="hidden mb-6 p-4 rounded-lg"></div>
+
+                <div class="flex justify-between">
+                    <button id="prev-btn" class="bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300 px-6 py-2 rounded-lg hover:bg-gray-400 dark:hover:bg-gray-500 transition-colors disabled:opacity-50" disabled="">
+                        Anterior
+                    </button>
+                    <button id="next-btn" class="bg-primary text-white px-6 py-2 rounded-lg hover:bg-opacity-90 transition-colors disabled:opacity-50" disabled="">
+                        Siguiente
+                    </button>
+                </div>
+            </div>
+
+            <!-- Results Screen -->
+            <div id="results-screen" class="hidden text-center">
+                <div class="mb-8">
+                    <div id="grade-circle" class="w-32 h-32 mx-auto mb-6 rounded-full flex items-center justify-center text-4xl font-bold text-white"></div>
+                    <h2 class="text-2xl font-bold mb-2">¡Evaluación Completada!</h2>
+                    <p id="results-text" class="text-gray-600 dark:text-gray-300 mb-6"></p>
+                </div>
+
+                <div class="grid md:grid-cols-3 gap-4 mb-8">
+                    <div class="bg-white dark:bg-gray-700 p-4 rounded-lg">
+                        <div class="text-2xl font-bold text-green-500" id="correct-count">0</div>
+                        <div class="text-sm text-gray-600 dark:text-gray-400">Correctas</div>
+                    </div>
+                    <div class="bg-white dark:bg-gray-700 p-4 rounded-lg">
+                        <div class="text-2xl font-bold text-red-500" id="incorrect-count">0</div>
+                        <div class="text-sm text-gray-600 dark:text-gray-400">Incorrectas</div>
+                    </div>
+                    <div class="bg-white dark:bg-gray-700 p-4 rounded-lg">
+                        <div class="text-2xl font-bold text-blue-500" id="percentage">0%</div>
+                        <div class="text-sm text-gray-600 dark:text-gray-400">Porcentaje</div>
+                    </div>
+                </div>
+
+                <button id="restart-btn" class="bg-primary text-white px-8 py-3 rounded-lg hover:bg-opacity-90 transition-colors font-semibold">
+                    Reiniciar Evaluación
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dark mode setup
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+        }
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+            if (event.matches) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        });
+
+        // Quiz data
+        const questions = [
+            {
+                question: "¿Cuál es la función correcta para sumar un rango de celdas en Excel?",
+                options: ["=SUMA(A1:A10)", "=SUM(A1:A10)", "=TOTAL(A1:A10)", "=ADD(A1:A10)"],
+                correct: 0,
+                feedback: "Correcto. =SUMA() es la función en español para sumar un rango de celdas. En inglés sería =SUM()."
+            },
+            {
+                question: "¿Qué tecla usas para confirmar una entrada en una celda?",
+                options: ["Espacio", "Tab", "Enter", "Ctrl"],
+                correct: 2,
+                feedback: "Correcto. Enter confirma la entrada y mueve el cursor a la celda de abajo."
+            },
+            {
+                question: "¿Cómo se llama la intersección de una fila y una columna?",
+                options: ["Campo", "Celda", "Cuadro", "Bloque"],
+                correct: 1,
+                feedback: "Correcto. Una celda es la intersección de una fila y una columna, identificada por su referencia (ej: A1)."
+            },
+            {
+                question: "¿Cuál es la referencia de la celda en la columna C, fila 5?",
+                options: ["5C", "C5", "3E", "E3"],
+                correct: 1,
+                feedback: "Correcto. Las referencias de celda se escriben con la letra de la columna seguida del número de fila."
+            },
+            {
+                question: "¿Qué símbolo debe ir al inicio de una fórmula en Excel?",
+                options: ["#", "@", "=", "+"],
+                correct: 2,
+                feedback: "Correcto. Todas las fórmulas en Excel deben comenzar con el símbolo igual (=)."
+            },
+            {
+                question: "¿Cuál es la función para calcular el promedio de un rango?",
+                options: ["=PROMEDIO()", "=MEDIA()", "=AVERAGE()", "=PROM()"],
+                correct: 0,
+                feedback: "Correcto. =PROMEDIO() calcula la media aritmética de un rango de celdas en Excel en español."
+            },
+            {
+                question: "¿Qué teclas usas para copiar una celda seleccionada?",
+                options: ["Ctrl + V", "Ctrl + C", "Ctrl + X", "Ctrl + Z"],
+                correct: 1,
+                feedback: "Correcto. Ctrl + C copia el contenido seleccionado al portapapeles."
+            },
+            {
+                question: "¿Cómo se llama la barra donde se muestra el contenido de la celda activa?",
+                options: ["Barra de estado", "Barra de fórmulas", "Barra de herramientas", "Barra de título"],
+                correct: 1,
+                feedback: "Correcto. La barra de fórmulas muestra y permite editar el contenido de la celda activa."
+            },
+            {
+                question: "¿Qué función usarías para contar celdas con números en un rango?",
+                options: ["=CONTAR()", "=COUNT()", "=NUM()", "=CANTIDAD()"],
+                correct: 0,
+                feedback: "Correcto. =CONTAR() cuenta solo las celdas que contienen números en el rango especificado."
+            },
+            {
+                question: "¿Cuál es la extensión de archivo por defecto de Excel 2016 en adelante?",
+                options: [".xls", ".xlsx", ".csv", ".txt"],
+                correct: 1,
+                feedback: "Correcto. .xlsx es el formato por defecto desde Excel 2007, basado en XML."
+            },
+            {
+                question: "¿Qué teclas usas para pegar contenido copiado?",
+                options: ["Ctrl + P", "Ctrl + V", "Ctrl + G", "Ctrl + S"],
+                correct: 1,
+                feedback: "Correcto. Ctrl + V pega el contenido del portapapeles en la ubicación seleccionada."
+            },
+            {
+                question: "¿Cómo seleccionas toda una columna en Excel?",
+                options: ["Haciendo clic en el número de fila", "Haciendo clic en la letra de columna", "Presionando Ctrl + A", "Haciendo doble clic en una celda"],
+                correct: 1,
+                feedback: "Correcto. Hacer clic en la letra de la columna selecciona toda la columna."
+            },
+            {
+                question: "¿Qué función usarías para encontrar el valor máximo en un rango?",
+                options: ["=MAYOR()", "=MAX()", "=MAXIMO()", "=TOP()"],
+                correct: 2,
+                feedback: "Correcto. =MAX() o =MAXIMO() devuelve el valor más grande en un rango de celdas."
+            },
+            {
+                question: "¿Cómo insertas una nueva fila en Excel?",
+                options: ["Ctrl + R", "Clic derecho > Insertar", "Alt + I", "F2"],
+                correct: 1,
+                feedback: "Correcto. Clic derecho en el número de fila y seleccionar 'Insertar' añade una nueva fila."
+            },
+            {
+                question: "¿Qué hace la función =HOY()?",
+                options: ["Muestra la hora actual", "Muestra la fecha actual", "Muestra el día de la semana", "Muestra el mes actual"],
+                correct: 1,
+                feedback: "Correcto. =HOY() devuelve la fecha actual del sistema en formato fecha."
+            },
+            {
+                question: "¿Cuál es la combinación de teclas para deshacer la última acción?",
+                options: ["Ctrl + Y", "Ctrl + Z", "Ctrl + U", "Alt + Z"],
+                correct: 1,
+                feedback: "Correcto. Ctrl + Z deshace la última acción realizada en Excel."
+            },
+            {
+                question: "¿Qué símbolo se usa para referencias absolutas en Excel?",
+                options: ["@", "#", "$", "&"],
+                correct: 2,
+                feedback: "Correcto. El símbolo $ se usa para crear referencias absolutas (ej: $A$1)."
+            },
+            {
+                question: "¿Cómo se llama cada pestaña en la parte inferior de Excel?",
+                options: ["Página", "Hoja", "Documento", "Archivo"],
+                correct: 1,
+                feedback: "Correcto. Cada pestaña se llama 'Hoja' y puede contener datos independientes."
+            },
+            {
+                question: "¿Qué función usarías para buscar un valor en una tabla?",
+                options: ["=BUSCAR()", "=VLOOKUP()", "=BUSCARV()", "=ENCONTRAR()"],
+                correct: 2,
+                feedback: "Correcto. =BUSCARV() busca un valor en la primera columna y devuelve un valor de otra columna."
+            },
+            {
+                question: "¿Cuántas filas tiene una hoja de Excel por defecto?",
+                options: ["65,536", "1,048,576", "100,000", "Ilimitadas"],
+                correct: 1,
+                feedback: "Correcto. Excel moderno tiene 1,048,576 filas y 16,384 columnas."
+            },
+            {
+                question: "¿Qué tecla usas para editar el contenido de una celda directamente?",
+                options: ["F1", "F2", "F3", "F4"],
+                correct: 1,
+                feedback: "Correcto. F2 permite editar el contenido de la celda activa directamente."
+            },
+            {
+                question: "¿Cómo cambias el formato de una celda a moneda?",
+                options: ["Ctrl + M", "Formato > Celdas > Moneda", "Alt + $", "F5"],
+                correct: 1,
+                feedback: "Correcto. Clic derecho > Formato de celdas > Moneda, o usar el menú Formato."
+            },
+            {
+                question: "¿Qué operador usas para multiplicar en Excel?",
+                options: ["x", "*", "×", "mult"],
+                correct: 1,
+                feedback: "Correcto. El asterisco (*) es el operador de multiplicación en Excel."
+            },
+            {
+                question: "¿Cómo creas un gráfico básico en Excel?",
+                options: ["F11", "Insertar > Gráfico", "Ctrl + G", "Alt + C"],
+                correct: 1,
+                feedback: "Correcto. Selecciona los datos y ve a Insertar > Gráfico para crear visualizaciones."
+            },
+            {
+                question: "¿Qué función cuenta celdas no vacías en un rango?",
+                options: ["=CONTAR()", "=CONTARA()", "=COUNT()", "=COUNTA()"],
+                correct: 1,
+                feedback: "Correcto. =CONTARA() cuenta todas las celdas no vacías, incluyendo texto y números."
+            },
+            {
+                question: "¿Cómo ordenas datos en Excel?",
+                options: ["Datos > Ordenar", "Ctrl + O", "Alt + S", "F9"],
+                correct: 0,
+                feedback: "Correcto. El menú Datos > Ordenar permite organizar la información ascendente o descendentemente."
+            },
+            {
+                question: "¿Qué hace el filtro automático en Excel?",
+                options: ["Elimina datos", "Oculta filas según criterios", "Ordena automáticamente", "Crea gráficos"],
+                correct: 1,
+                feedback: "Correcto. El filtro automático permite mostrar solo las filas que cumplen ciertos criterios."
+            },
+            {
+                question: "¿Cuál es la diferencia entre Ctrl+C y Ctrl+X?",
+                options: ["No hay diferencia", "C copia, X corta", "C corta, X copia", "C pega, X borra"],
+                correct: 1,
+                feedback: "Correcto. Ctrl+C copia (mantiene el original), Ctrl+X corta (elimina el original)."
+            },
+            {
+                question: "¿Qué formato muestra los números como porcentajes?",
+                options: ["General", "Número", "Porcentaje", "Fracción"],
+                correct: 2,
+                feedback: "Correcto. El formato Porcentaje multiplica el valor por 100 y añade el símbolo %."
+            },
+            {
+                question: "¿Cómo guardas un archivo de Excel?",
+                options: ["Ctrl + S", "F12", "Alt + G", "Ctrl + G"],
+                correct: 0,
+                feedback: "Correcto. Ctrl + S guarda el archivo. Si es nuevo, abrirá el diálogo 'Guardar como'."
+            }
+        ];
+
+        // Quiz state
+        let currentQuestion = 0;
+        let userAnswers = [];
+        let score = 0;
+
+        // DOM elements
+        const startScreen = document.getElementById('start-screen');
+        const questionScreen = document.getElementById('question-screen');
+        const resultsScreen = document.getElementById('results-screen');
+        const startBtn = document.getElementById('start-btn');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
+        const questionNumber = document.getElementById('question-number');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedback = document.getElementById('feedback');
+
+        // Event listeners
+        startBtn.addEventListener('click', startQuiz);
+        prevBtn.addEventListener('click', previousQuestion);
+        nextBtn.addEventListener('click', nextQuestion);
+        restartBtn.addEventListener('click', restartQuiz);
+
+        function startQuiz() {
+            currentQuestion = 0;
+            userAnswers = [];
+            score = 0;
+            startScreen.classList.add('hidden');
+            questionScreen.classList.remove('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const question = questions[currentQuestion];
+            
+            // Update progress
+            const progress = ((currentQuestion + 1) / questions.length) * 100;
+            progressBar.style.width = progress + '%';
+            progressText.textContent = `${currentQuestion + 1}/${questions.length}`;
+            
+            // Update question
+            questionNumber.textContent = `Pregunta ${currentQuestion + 1} de ${questions.length}`;
+            questionText.textContent = question.question;
+            
+            // Clear previous options and feedback
+            optionsContainer.innerHTML = '';
+            feedback.classList.add('hidden');
+            
+            // Create options
+            question.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.className = 'w-full p-4 text-left bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors';
+                button.innerHTML = `
+                    <span class="font-semibold mr-2">${String.fromCharCode(65 + index)}.</span>
+                    ${option}
+                `;
+                button.addEventListener('click', () => selectAnswer(index, button));
+                optionsContainer.appendChild(button);
+            });
+            
+            // Update navigation buttons
+            prevBtn.disabled = currentQuestion === 0;
+            nextBtn.disabled = userAnswers[currentQuestion] === undefined;
+            nextBtn.textContent = currentQuestion === questions.length - 1 ? 'Finalizar' : 'Siguiente';
+            
+            // Restore previous answer if exists
+            if (userAnswers[currentQuestion] !== undefined) {
+                const buttons = optionsContainer.children;
+                const selectedIndex = userAnswers[currentQuestion];
+                selectAnswer(selectedIndex, buttons[selectedIndex], false);
+            }
+        }
+
+        function selectAnswer(index, button, showFeedback = true) {
+            // Clear previous selections
+            Array.from(optionsContainer.children).forEach(btn => {
+                btn.classList.remove('bg-blue-100', 'dark:bg-blue-800', 'border-blue-500');
+            });
+            
+            // Mark selected
+            button.classList.add('bg-blue-100', 'dark:bg-blue-800', 'border-blue-500');
+            
+            // Store answer
+            userAnswers[currentQuestion] = index;
+            
+            // Show feedback
+            if (showFeedback) {
+                const question = questions[currentQuestion];
+                const isCorrect = index === question.correct;
+                
+                feedback.className = `p-4 rounded-lg ${isCorrect ? 'bg-green-100 dark:bg-green-800 text-green-800 dark:text-green-200' : 'bg-red-100 dark:bg-red-800 text-red-800 dark:text-red-200'}`;
+                feedback.innerHTML = `
+                    <div class="font-semibold mb-2">${isCorrect ? '✅ ¡Correcto!' : '❌ Incorrecto'}</div>
+                    <div>${question.feedback}</div>
+                `;
+                feedback.classList.remove('hidden');
+            }
+            
+            // Enable next button
+            nextBtn.disabled = false;
+        }
+
+        function previousQuestion() {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                showQuestion();
+            }
+        }
+
+        function nextQuestion() {
+            if (currentQuestion < questions.length - 1) {
+                currentQuestion++;
+                showQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            // Calculate score
+            score = 0;
+            userAnswers.forEach((answer, index) => {
+                if (answer === questions[index].correct) {
+                    score++;
+                }
+            });
+            
+            const percentage = Math.round((score / questions.length) * 100);
+            
+            // Convert to 1-7 scale
+            let grade;
+            if (percentage >= 95) grade = 7.0;
+            else if (percentage >= 85) grade = 6.0;
+            else if (percentage >= 75) grade = 5.0;
+            else if (percentage >= 65) grade = 4.0;
+            else if (percentage >= 55) grade = 3.0;
+            else if (percentage >= 45) grade = 2.0;
+            else grade = 1.0;
+            
+            // Show results screen
+            questionScreen.classList.add('hidden');
+            resultsScreen.classList.remove('hidden');
+            
+            // Update results
+            const gradeCircle = document.getElementById('grade-circle');
+            const gradeColor = grade >= 4.0 ? 'bg-green-500' : grade >= 3.0 ? 'bg-yellow-500' : 'bg-red-500';
+            gradeCircle.className = `w-32 h-32 mx-auto mb-6 rounded-full flex items-center justify-center text-4xl font-bold text-white ${gradeColor}`;
+            gradeCircle.textContent = grade.toFixed(1);
+            
+            document.getElementById('results-text').textContent = 
+                `Has obtenido ${score} respuestas correctas de ${questions.length} preguntas.`;
+            
+            document.getElementById('correct-count').textContent = score;
+            document.getElementById('incorrect-count').textContent = questions.length - score;
+            document.getElementById('percentage').textContent = percentage + '%';
+            
+            // Update progress to 100%
+            progressBar.style.width = '100%';
+            progressText.textContent = `${questions.length}/${questions.length}`;
+        }
+
+        function restartQuiz() {
+            resultsScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+            progressBar.style.width = '0%';
+            progressText.textContent = '0/30';
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add some initial animation
+            document.querySelector('.container').classList.add('fade-in');
+        });
+    </script>
+
+
+</body></html>
